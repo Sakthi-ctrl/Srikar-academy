@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { MongoClient, type Db } from "mongodb";
 import type {
@@ -14,12 +15,15 @@ interface JobsLocalStore {
   logs: JobImportLog[];
 }
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "srikara-data")
+  : path.join(process.cwd(), ".data");
 const JOBS_DB_FILE = path.join(DATA_DIR, "srikara-jobs-db.json");
 
 const globalForMongo = globalThis as unknown as {
   __srikaraMongoClient?: MongoClient;
   __srikaraMongoIndexesReady?: boolean;
+  __srikaraJobsMemoryDb?: JobsLocalStore;
 };
 
 export function getJobStorageMode(): "mongodb" | "local-json" {
@@ -105,35 +109,49 @@ function buildInitialSeed(): JobsLocalStore {
 }
 
 function readLocalStore(): JobsLocalStore {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(JOBS_DB_FILE)) {
-    const seed = buildInitialSeed();
-    fs.writeFileSync(JOBS_DB_FILE, JSON.stringify(seed, null, 2), "utf8");
-    return seed;
+  if (globalForMongo.__srikaraJobsMemoryDb) {
+    return globalForMongo.__srikaraJobsMemoryDb;
   }
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(JOBS_DB_FILE)) {
+      const seed = buildInitialSeed();
+      fs.writeFileSync(JOBS_DB_FILE, JSON.stringify(seed, null, 2), "utf8");
+      globalForMongo.__srikaraJobsMemoryDb = seed;
+      return seed;
+    }
     const raw = fs.readFileSync(JOBS_DB_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<JobsLocalStore>;
     const seed = buildInitialSeed();
-    return {
+    const store: JobsLocalStore = {
       sources: parsed.sources ?? seed.sources,
       jobs: parsed.jobs ?? seed.jobs,
       logs: parsed.logs ?? seed.logs,
     };
+    globalForMongo.__srikaraJobsMemoryDb = store;
+    return store;
   } catch {
+    if (globalForMongo.__srikaraJobsMemoryDb) {
+      return globalForMongo.__srikaraJobsMemoryDb;
+    }
     const seed = buildInitialSeed();
-    fs.writeFileSync(JOBS_DB_FILE, JSON.stringify(seed, null, 2), "utf8");
+    globalForMongo.__srikaraJobsMemoryDb = seed;
     return seed;
   }
 }
 
 function writeLocalStore(store: JobsLocalStore): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  globalForMongo.__srikaraJobsMemoryDb = store;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(JOBS_DB_FILE, JSON.stringify(store, null, 2), "utf8");
+  } catch {
+    // Keep in-memory state if filesystem is read-only
   }
-  fs.writeFileSync(JOBS_DB_FILE, JSON.stringify(store, null, 2), "utf8");
 }
 
 async function ensureMongoSeeded(db: Db): Promise<void> {

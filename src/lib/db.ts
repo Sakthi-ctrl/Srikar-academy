@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { INITIAL_DATABASE } from "@/data/seed";
@@ -16,21 +17,32 @@ import type {
   Testimonial,
 } from "@/lib/types";
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "srikara-data")
+  : path.join(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "srikara-db.json");
 
+const globalForDb = globalThis as unknown as {
+  __srikaraMemoryDb?: AcademyDatabase;
+};
+
 function ensureDbFile(): AcademyDatabase {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_FILE)) {
-    fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_DATABASE, null, 2), "utf8");
-    return structuredClone(INITIAL_DATABASE);
+  if (globalForDb.__srikaraMemoryDb) {
+    return globalForDb.__srikaraMemoryDb;
   }
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(DB_FILE)) {
+      const seed = structuredClone(INITIAL_DATABASE);
+      fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), "utf8");
+      globalForDb.__srikaraMemoryDb = seed;
+      return seed;
+    }
     const raw = fs.readFileSync(DB_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<AcademyDatabase>;
-    return {
+    const hydrated: AcademyDatabase = {
       categories: parsed.categories ?? INITIAL_DATABASE.categories,
       courses: parsed.courses ?? INITIAL_DATABASE.courses,
       blogs: parsed.blogs ?? INITIAL_DATABASE.blogs,
@@ -42,19 +54,27 @@ function ensureDbFile(): AcademyDatabase {
       enquiries: parsed.enquiries ?? INITIAL_DATABASE.enquiries,
       adminUsers: parsed.adminUsers ?? INITIAL_DATABASE.adminUsers,
     };
+    globalForDb.__srikaraMemoryDb = hydrated;
+    return hydrated;
   } catch {
-    fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_DATABASE, null, 2), "utf8");
-    return structuredClone(INITIAL_DATABASE);
+    const seed = structuredClone(INITIAL_DATABASE);
+    globalForDb.__srikaraMemoryDb = seed;
+    return seed;
   }
 }
 
 function writeDbFile(db: AcademyDatabase): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  globalForDb.__srikaraMemoryDb = db;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmpFile = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), "utf8");
+    fs.renameSync(tmpFile, DB_FILE);
+  } catch {
+    // Keep in-memory state if filesystem is read-only
   }
-  const tmpFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), "utf8");
-  fs.renameSync(tmpFile, DB_FILE);
 }
 
 export async function readDatabase(): Promise<AcademyDatabase> {

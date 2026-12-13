@@ -75,8 +75,23 @@ export function JobAggregatorTab() {
   }, []);
 
   React.useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let cancelled = false;
+    fetch("/api/admin/jobs")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        setStorageMode(json.storageMode);
+        setJobs(json.jobs || []);
+        setSources(json.sources || []);
+        setLogs(json.logs || []);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const syncAll = async () => {
     setBusyMsg("Syncing authorized sources...");
