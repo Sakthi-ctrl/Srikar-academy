@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  CONTENT_MANAGER
+  ADMISSIONS_MANAGER
+  MARKETING_MANAGER
+}
+
+enum TrainingMode {
+  CLASSROOM
+  ONLINE
+  HYBRID
+}
+
+enum EnquiryType {
+  COURSE_ENQUIRY
+  DEMO_BOOKING
+  CORPORATE_TRAINING
+  COLLEGE_PARTNERSHIP
+  GENERAL_CONTACT
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  COUNSELLED
+  ENROLLED
+  ARCHIVED
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         AdminRole @default(CONTENT_MANAGER)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model CourseCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  shortName   String
+  description String
+  heroSummary String
+  image       String
+  sortOrder   Int      @default(0)
+  courses     Course[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Course {
+  id                   String         @id @default(cuid())
+  slug                 String         @unique
+  title                String
+  subtitle             String
+  shortDescription     String
+  overview             String
+  categoryId           String
+  category             CourseCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  level                String
+  duration             String
+  trainingModes        TrainingMode[]
+  featured             Boolean        @default(false)
+  published            Boolean        @default(true)
+  image                String
+  eligibility          String
+  certificationInfo    String
+  learningObjectives   String[]
+  tools                String[]
+  practicalAssignments String[]
+  projects             String[]
+  careerOpportunities  String[]
+  faqs                 Json
+  modules              CourseModule[]
+  sortOrder            Int            @default(0)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+}
+
+model CourseModule {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  topics    String[]
+  sortOrder Int      @default(0)
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  category    String
+  image       String
+  authorName  String
+  authorRole  String
+  readTime    String
+  featured    Boolean  @default(false)
+  published   Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  seoTitle    String?
+  seoDesc     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  name       String
+  courseName String
+  quote      String
+  roleOrNote String?
+  published  Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SuccessStory {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  studentName     String
+  courseCompleted String
+  previousStage   String
+  currentOutcome  String
+  experienceQuote String
+  image           String?
+  verified        Boolean  @default(true)
+  published       Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SiteContent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  section   String
+  label     String
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  title     String
+  url       String   @unique
+  altText   String
+  category  String
+  createdAt DateTime @default(now())
+}
+
+model SeoMeta {
+  id            String   @id @default(cuid())
+  route         String   @unique
+  title         String
+  description   String
+  canonicalPath String
+  ogImage       String?
+  updatedAt     DateTime @updatedAt
+}
+
+model Enquiry {
+  id            String        @id @default(cuid())
+  type          EnquiryType   @default(COURSE_ENQUIRY)
+  fullName      String
+  mobileNumber  String
+  email         String
+  courseSlug    String?
+  courseTitle   String?
+  trainingMode  String?
+  organization  String?
+  message       String?
+  consent       Boolean       @default(true)
+  status        EnquiryStatus @default(NEW)
+  notes         String?
+  crmSynced     Boolean       @default(false)
+  sourcePage    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}

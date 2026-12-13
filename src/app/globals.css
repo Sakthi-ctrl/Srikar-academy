@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand-red: #B5121B;
+  --color-brand-red-bright: #B90012;
+  --color-brand-red-dark: #8F0010;
+  --color-brand-black: #111111;
+  --color-brand-charcoal: #292929;
+  --color-brand-gold: #F2B400;
+  --color-brand-white: #FFFFFF;
+  --color-brand-surface: #F5F5F5;
+  --color-brand-border: #E5E5E5;
+  --color-brand-muted: #666666;
+
+  --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: var(--font-dm-sans), "DM Sans", var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --shadow-card: 0 2px 12px -2px rgba(17, 17, 17, 0.06), 0 1px 3px 0 rgba(17, 17, 17, 0.04);
+  --shadow-card-hover: 0 18px 36px -12px rgba(17, 17, 17, 0.14), 0 6px 14px -4px rgba(181, 18, 27, 0.08);
+  --shadow-header: 0 4px 20px -4px rgba(17, 17, 17, 0.08);
+}
+
+:root {
+  --background: #FFFFFF;
+  --foreground: #111111;
+  --brand-red: #B5121B;
+  --brand-red-dark: #8F0010;
+  --brand-black: #111111;
+  --brand-charcoal: #292929;
+  --brand-gold: #F2B400;
+  --brand-surface: #F5F5F5;
+  --brand-border: #E5E5E5;
+  --brand-muted: #666666;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #FFFFFF;
+  color: #111111;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Accessible focus rings (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 2px solid #B5121B;
+  outline-offset: 2px;
+}
+
+/* Typography system utilities */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.015em;
+}
+
+.heading-1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2.125rem, 4.2vw, 3.625rem);
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+
+.heading-2 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  line-height: 1.16;
+  letter-spacing: -0.018em;
+  font-weight: 700;
+}
+
+.heading-3 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 1.8vw, 1.625rem);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+}
+
+.container-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .container-page {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .container-page {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+/* Signature diagonal red slash motif */
+.signature-slash {
+  display: inline-block;
+  width: 18px;
+  height: 4px;
+  background: linear-gradient(90deg, #B5121B 0%, #F2B400 100%);
+  transform: skewX(-24deg);
+  border-radius: 2px;
+}
+
+/* Subtle gold underline accent matching academic crest */
+.gold-accent-line {
+  width: 48px;
+  height: 3px;
+  background-color: #F2B400;
+  border-radius: 9999px;
+}
+
+/* Marquee & ticker animations */
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 34s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker,
+  .animate-marquee {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
